@@ -81,7 +81,7 @@ async function notify(
   try {
     const response = await post(url, {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }),
       signal: AbortSignal.timeout(5000),
@@ -181,7 +181,7 @@ export function createApp({ fetch: post = fetch, now = Date.now }: Dependencies 
       const cmsDate = new Date(`${date}T00:00:00+09:00`).toISOString();
       const response = await post(`https://${domain}.microcms.io/api/v1/news?status=draft`, {
         method: 'POST',
-        redirect: 'error',
+        redirect: 'manual',
         headers: { 'Content-Type': 'application/json', 'X-MICROCMS-API-KEY': key },
         body: JSON.stringify({ title, body, date: cmsDate, description }),
         signal: AbortSignal.timeout(20000),

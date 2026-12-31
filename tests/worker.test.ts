@@ -137,6 +137,7 @@ test('下書き HTML と通知内容を検証し、同一 jti の再送を拒否
   const cms = calls[0]!;
   expect(cms.url).toBe('https://test.microcms.io/api/v1/news?status=draft');
   expect(cms.init.method).toBe('POST');
+  expect(cms.init.redirect).toBe('manual');
   expect(cms.init.headers).toEqual({
     'Content-Type': 'application/json',
     'X-MICROCMS-API-KEY': 'api-secret',
@@ -149,6 +150,7 @@ test('下書き HTML と通知内容を検証し、同一 jti の再送を拒否
   const discord = calls[1]!;
   expect(discord.url).toBe(webhook);
   expect(discord.init.method).toBe('POST');
+  expect(discord.init.redirect).toBe('manual');
   const notification = JSON.parse(String(discord.init.body));
   expect(notification.allowed_mentions).toEqual({ parse: [] });
   expect(notification.embeds[0]).toMatchObject({
@@ -218,6 +220,7 @@ test('microCMS の障害時は 502、秘密情報を返さず pending を解除�
   const log = spyOn(console, 'error').mockImplementation(() => {});
   try {
     for (const fail of [
+      () => Response.redirect('https://redirect.invalid/', 307),
       () => new Response('api-secret', { status: 500 }),
       () => {
         throw new TypeError('api-secret');
@@ -231,6 +234,7 @@ test('microCMS の障害時は 502、秘密情報を返さず pending を解除�
       expect(records.has(claims.jti)).toBe(false);
     }
     expect(log.mock.calls).toEqual([
+      ['microCMS 送信エラー (HTTP 307): '],
       ['microCMS 送信エラー (HTTP 500): [REDACTED]'],
       ['microCMS 送信エラー: TypeError'],
       ['microCMS 送信エラー: ZodError'],
@@ -246,10 +250,11 @@ test('Webhook 失敗・未設定でも 201、短い残存期限は 60 秒に切�
   const log = spyOn(console, 'error').mockImplementation(() => {});
   try {
     const short = await signDraftToken({ ...claims, exp: now / 1000 + 5 }, secret);
-    for (const kind of ['http', 'network', 'disabled']) {
+    for (const kind of ['redirect', 'http', 'network', 'disabled']) {
       const { submit, upstream, env, writes } = setup();
       if (kind === 'disabled') delete env.DISCORD_WEBHOOK_URL;
       upstream.discord = () => {
+        if (kind === 'redirect') return Response.redirect('https://redirect.invalid/', 302);
         if (kind === 'network') throw new Error(webhook);
         return new Response(null, { status: 429 });
       };
@@ -258,7 +263,7 @@ test('Webhook 失敗・未設定でも 201、短い残存期限は 60 秒に切�
       expect(await response.json()).toMatchObject({ webhookNotified: false });
       expect(writes[1]).toEqual([claims.jti, 'used', 60]);
     }
-    expect(log).toHaveBeenCalledTimes(3);
+    expect(log).toHaveBeenCalledTimes(4);
     expect(JSON.stringify(log.mock.calls)).not.toContain(webhook);
   } finally {
     log.mockRestore();
