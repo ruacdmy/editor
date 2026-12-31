@@ -58,7 +58,11 @@ const token = part + '.' + mac;
 
 `sub` は Discord ユーザー ID、`name` は表示名、`jti` は発行ごとに異なる UUID です。3 項目とも空でない文字列にします。`exp` は Unix 秒の整数で、同秒から失効します。両パートはパディングなしの Base64URL です。署名対象はエンコード後の第 1 パートの UTF-8 バイト列です。
 
-画面は URL からトークンを取り除き、メモリと `sessionStorage` で保持し、成功・認証エラー時に破棄します。`GET /api/session` と `POST /api/submit` は `Authorization: Bearer <token>` を使用します。送信 JSON は `title`、Markdown の `body`、任意の `description` と `date`（YYYY-MM-DD）です。空の概要は省略し、日付を省略すると送信日の日本時間を使います。通知失敗時も下書きが作成されていれば 201 を返します。再送せず、下書き ID を管理者に伝えてください。
+画面は URL からトークンを取り除き、メモリと `sessionStorage` で保持し、成功・認証エラー時に破棄します。`GET /api/session` と `POST /api/submit` は `Authorization: Bearer <token>` を使用します。送信 JSON は `title`、Markdown の `body`、任意の `description` と `date`（YYYY-MM-DD）です。空の概要は省略し、日付を省略すると日本時間での送信日を使います。
+
+microCMS の日時フィールドには、`date` の日本時間 00:00 を UTC の ISO 8601 形式に変換して送信します（例として `2026-04-01` は `2026-03-31T15:00:00.000Z`）。画面へのレスポンスと Discord 通知では YYYY-MM-DD のままです。
+
+通知失敗時も下書きが作成されていれば 201 を返します。再送せず、下書き ID を管理者に伝えてください。
 
 入力内容はブラウザの同じオリジンで 1 件だけ `localStorage` に自動保存します。新しいリンクでも復元されます。共用端末では「下書きをクリア」で消去してください。送信成功時にも自動削除します。
 

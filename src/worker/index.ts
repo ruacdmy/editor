@@ -48,20 +48,30 @@ function logFailure(message: string) {
   console.error(message);
 }
 
+async function logMicroCmsError(response: Response, env: Env, key: string) {
+  let snippet = await response.text().catch(() => '');
+  for (const secret of [key, env.DRAFT_TOKEN_SECRET, env.DISCORD_WEBHOOK_URL?.trim()]) {
+    if (secret) snippet = snippet.replaceAll(secret, '[REDACTED]');
+  }
+  snippet = snippet.replace(/[\r\n]+/g, ' ').slice(0, 300);
+  logFailure(`microCMS 送信エラー (HTTP ${response.status}): ${snippet}`);
+}
+
 async function notify(
-  env: Env,
+  webhookUrl: string | undefined,
+  domain: string,
   post: Post,
   { name, sub }: DraftTokenPayload,
   draft: Omit<Submission, 'webhookNotified'> & { description?: string },
 ) {
-  const url = env.DISCORD_WEBHOOK_URL?.trim();
+  const url = webhookUrl?.trim();
   if (!url) {
     logFailure('Discord Webhook が未設定です。');
     return false;
   }
   const embed = {
     title: draft.title,
-    url: `https://${env.MICROCMS_SERVICE_DOMAIN}.microcms.io/apis/news/${encodeURIComponent(draft.id)}`,
+    url: `https://${domain}.microcms.io/apis/news/${encodeURIComponent(draft.id)}`,
     description: draft.description,
     fields: [
       { name: '提出者', value: `${name} <@${sub}>` },
@@ -155,8 +165,10 @@ export function createApp({ fetch: post = fetch, now = Date.now }: Dependencies 
       return c.json({ code: 'validation', message, fields: { body: [message] } }, 400);
     }
 
-    const { USED_TOKENS: kv, MICROCMS_SERVICE_DOMAIN: domain, MICROCMS_WRITE_API_KEY: key } = c.env;
-    if (!domain?.trim() || !key?.trim())
+    const kv = c.env.USED_TOKENS;
+    const domain = c.env.MICROCMS_SERVICE_DOMAIN?.trim();
+    const key = c.env.MICROCMS_WRITE_API_KEY?.trim();
+    if (!domain || !key)
       return c.json({ code: 'config', message: '下書きの送信設定が不足しています。' }, 500);
     const payload = c.get('payload');
     const { jti, exp } = payload;
@@ -164,18 +176,25 @@ export function createApp({ fetch: post = fetch, now = Date.now }: Dependencies 
       if ((await kv.get(jti)) != null) return c.json(conflict, 409);
       await kv.put(jti, 'pending', { expirationTtl: 60 });
     }
-    let id: string;
+    let id: string | undefined;
     try {
+      const cmsDate = new Date(`${date}T00:00:00+09:00`).toISOString();
       const response = await post(`https://${domain}.microcms.io/api/v1/news?status=draft`, {
         method: 'POST',
         redirect: 'error',
         headers: { 'Content-Type': 'application/json', 'X-MICROCMS-API-KEY': key },
-        body: JSON.stringify({ title, body, date, description }),
+        body: JSON.stringify({ title, body, date: cmsDate, description }),
         signal: AbortSignal.timeout(20000),
       });
-      if (!response.ok) throw new Error('microCMS');
-      id = created.parse(await response.json()).id;
-    } catch {
+      if (response.ok) {
+        id = created.parse(await response.json()).id;
+      } else {
+        await logMicroCmsError(response, c.env, key);
+      }
+    } catch (error) {
+      logFailure(`microCMS 送信エラー: ${error instanceof Error ? error.name : 'unknown'}`);
+    }
+    if (!id) {
       if (kv) await finishPending(() => kv.delete(jti), 'KV の処理中マークの削除に失敗しました。');
       return c.json(
         {
@@ -191,7 +210,12 @@ export function createApp({ fetch: post = fetch, now = Date.now }: Dependencies 
         () => kv.put(jti, 'used', { expirationTtl: Math.max(60, exp - Math.floor(now() / 1000)) }),
         '作成済み下書きの使用済みマークの保存に失敗しました。',
       );
-    const webhookNotified = await notify(c.env, post, payload, { id, title, date, description });
+    const webhookNotified = await notify(c.env.DISCORD_WEBHOOK_URL, domain, post, payload, {
+      id,
+      title,
+      date,
+      description,
+    });
     return c.json({ id, title, date, webhookNotified } satisfies Submission, 201);
   });
   app.all('/api/*', (c) => c.json({ code: 'not_found', message: 'API が見つかりません。' }, 404));
