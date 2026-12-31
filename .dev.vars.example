@@ -1,0 +1,14 @@
+# wrangler dev 用のローカルシークレット（このファイルを .dev.vars にコピーして設定）
+# 本番環境は `bunx wrangler secret put <KEY>` で設定してください。
+
+# Discord Bot と共通の 32 バイト以上のランダム文字列（例: openssl rand -hex 32）
+DRAFT_TOKEN_SECRET=replace-with-a-random-secret-at-least-32-bytes-long
+
+# microCMS のサービスドメイン（https://{domain}.microcms.io の {domain} 部分）
+MICROCMS_SERVICE_DOMAIN=your-service-domain
+
+# microCMS の POST 専用 API キー
+MICROCMS_WRITE_API_KEY=your-microcms-write-api-key
+
+# 管理者通知用の Discord Incoming Webhook URL
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your-webhook-id/your-webhook-token

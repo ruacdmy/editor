@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ruacdmy-draft-editor",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2025-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/index.html", "/api/*"],
+  },
+  // ワンタイムトークン制御を有効にする場合は KV Namespace を作成して以下を設定してください:
+  // "kv_namespaces": [
+  //   {
+  //     "binding": "USED_TOKENS",
+  //     "id": "<YOUR_KV_NAMESPACE_ID>"
+  //   }
+  // ]
+}

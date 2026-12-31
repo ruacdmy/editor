@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>ニュース下書き | 響立うなうな学院</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/earlyaccess/hannari.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" />
+          <path
+            d="M8 10q5-2 10 2 5-4 10-2v16q-5-2-10 1-5-3-10-1zM18 12v15M12 15l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1"
+          />
+        </svg>
+        響立うなうな学院
+      </div>
+      <div id="account" hidden>
+        <strong id="name"></strong>
+        <span id="expiry"></span>
+        <button type="submit" form="draft" class="primary" id="send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4l18 8-18 8 3-8zM6 12h15" /></svg>
+          <span id="send-label">下書きを送信</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="card" id="status" aria-live="polite">
+        <div class="badge" id="badge" aria-hidden="true">…</div>
+        <h1 id="status-title">リンクを確認しています</h1>
+        <p id="message">しばらくお待ちください。</p>
+        <button id="retry" hidden>再読み込み</button>
+        <noscript>JavaScript を有効にしてください。</noscript>
+      </section>
+
+      <section id="editor" hidden>
+        <div class="controls">
+          <h1>ニュース下書き</h1>
+          <div id="views" role="group" aria-label="表示切り替え">
+            <button data-mode="split">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M12 4v16" /></svg
+              >分割
+            </button>
+            <button data-mode="edit">
+              <svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4" /></svg>編集
+            </button>
+            <button data-mode="preview">
+              <svg viewBox="0 0 24 24">
+                <path d="M2 12q10-16 20 0-10 16-20 0Z" />
+                <circle cx="12" cy="12" r="3" /></svg
+              >プレビュー
+            </button>
+          </div>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <div class="panes">
+          <form id="draft" novalidate>
+            <fieldset id="fields">
+              <div class="meta">
+                <label
+                  >記事タイトル <span>必須</span>
+                  <input
+                    name="title"
+                    id="title"
+                    required
+                    maxlength="200"
+                    placeholder="記事タイトルを入力"
+                  />
+                </label>
+                <div class="date-row">
+                  <label for="date">公開日</label>
+                  <input type="date" id="date" name="date" aria-describedby="hint" />
+                  <button type="button" id="reset-date">クリア</button>
+                  <small id="hint">空欄なら日本時間の当日</small>
+                </div>
+                <label
+                  >概要 <small>OGP 説明文</small>
+                  <textarea
+                    id="description"
+                    name="description"
+                    maxlength="500"
+                    rows="2"
+                    placeholder="記事の内容を簡潔にまとめます（任意）"
+                  ></textarea>
+                </label>
+              </div>
+              <div class="body-label">
+                <label for="body">本文 <span>必須</span></label
+                ><small>Markdown</small>
+              </div>
+              <div id="toolbar" role="group" aria-label="Markdown 挿入"></div>
+              <textarea
+                id="body"
+                name="body"
+                required
+                maxlength="100000"
+                placeholder="ここに本文を入力してください…"
+              ></textarea>
+            </fieldset>
+            <footer>
+              <small id="count">0 文字</small>
+              <small id="saved">この端末に自動保存</small>
+              <button id="clear" type="button">下書きをクリア</button>
+            </footer>
+          </form>
+
+          <section id="preview" aria-label="プレビュー">
+            <div class="pane-title"><span></span>ライブプレビュー</div>
+            <div class="paper">
+              <article>
+                <time id="article-date"></time>
+                <h1 id="article-title"></h1>
+                <div id="article-body"></div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="card" id="success" hidden>
+        <div class="badge" aria-hidden="true">✓</div>
+        <h1>下書きを作成しました</h1>
+        <dl>
+          <dt>記事タイトル</dt>
+          <dd id="result-title"></dd>
+          <dt>公開日</dt>
+          <dd id="result-date"></dd>
+          <dt>下書き ID</dt>
+          <dd id="result-id"></dd>
+        </dl>
+        <p id="notice"></p>
+        <p id="cleanup" hidden>
+          端末の下書きを削除できませんでした。ブラウザのサイトデータを確認してください。
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

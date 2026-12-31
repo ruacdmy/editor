@@ -1,0 +1,45 @@
+{
+  "name": "ruacdmy-draft-editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run build:client && wrangler dev",
+    "dev:client": "vite",
+    "dev:token": "bun scripts/generate-token.ts",
+    "build:client": "vite build",
+    "build": "bun run build:client && wrangler deploy --dry-run --outdir dist/worker",
+    "deploy": "bun run build:client && wrangler deploy",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint .",
+    "lint:fix": "oxlint --fix .",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun test"
+  },
+  "dependencies": {
+    "dompurify": "^3.2.5",
+    "hono": "^4.7.6",
+    "launder": "^1.7.3",
+    "marked": "^15.0.7",
+    "sanitize-html": "^2.19.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250409.0",
+    "@types/bun": "^1.5.0",
+    "@types/jsdom": "21",
+    "@types/node": "^22.15.30",
+    "@types/sanitize-html": "^2.16.2",
+    "jsdom": "26",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.2.6",
+    "wrangler": "^4.12.0"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
